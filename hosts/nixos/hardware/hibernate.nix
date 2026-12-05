@@ -26,6 +26,7 @@ in
     "Sleep" = {
       HibernateDelaySec = "30m";
       # Avoid firmware _PTS(4), which powers the detached NVIDIA device back on.
+      # Platform mode breaks iGPU-only hibernate; see docs/legion-igpu-only-hibernate.md.
       HibernateMode = "shutdown";
       SuspendState = "mem";
     };

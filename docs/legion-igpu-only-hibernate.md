@@ -162,3 +162,11 @@ renews sudo before reading privileged evidence. The hibernate reconciliation is
 validated, but normal return to an existing graphical/audio session without
 manual service recovery remains open. Platform-mode hibernation must not be
 used.
+
+## Regression (2026-12-05)
+
+An uncommitted edit in `hosts/nixos/hardware/hibernate.nix` changed
+`HibernateMode` back to `platform`, causing iGPU-only hibernate on boot `-1`
+(2026-12-05 07:53) to fail identically: ACPI S4 `_PTS(4)` re-powered the dGPU,
+rolled back hibernation, and attached `nvidia-drm` to the AMD-only session.
+Restored `HibernateMode = "shutdown"`.
