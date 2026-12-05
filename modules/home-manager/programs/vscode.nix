@@ -6,8 +6,4 @@
     #   anthropic.claude-code
     # ];
   };
-
-  home.packages = with pkgs; [
-    antigravity-ide-fhs
-  ];
 }

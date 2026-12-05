@@ -44,17 +44,19 @@ in
     viewBeads
 
     # AI coding assistant
-    claude-code
     opencode
-    opencode-desktop
+    antigravity-cli
+    codex
+
+    # Google Antigravity desktop app (agent workspace)
+    (callPackage ./pkgs/antigravity-app { })
 
     # android
-    (android-studio.withSdk androidSdk)
-    android-tools
+    # (android-studio.withSdk androidSdk)
+    # android-tools
 
     # Broken build
     # jetbrains.idea-community
-    devin-desktop
 
     # javascript runtime (provides node, npm, npx globally)
     nodejs
