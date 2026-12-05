@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-CLI="/run/current-system/sw/bin/legion_cli"
 EVIDENCE_ROOT="/var/log/legion-hibernate-diagnostics"
 RUNTIME_ROOT="/run/legion-hibernate-diagnostics"
 
@@ -28,22 +27,6 @@ capture_snapshot() {
 		cat /sys/power/pm_print_times
 		uname -a
 	} >"$output/summary.txt" 2>&1
-
-	if [[ "$phase" == "initial-preflight" && -x "$CLI" ]]; then
-		if ! "$CLI" --donotexpecthwmon graphics-mode status --json \
-			>"$output/graphics-status.json" 2>"$output/graphics-status.error"; then
-			printf 'Graphics status capture failed during %s.\n' "$phase" \
-				>>"$output/CAPTURE-WARNINGS"
-		fi
-	elif [[ "$phase" == "initial-preflight" ]]; then
-		printf 'Validated CLI is unavailable at %s.\n' "$CLI" \
-			>"$output/graphics-status.error"
-		printf 'Graphics status capture was unavailable during %s.\n' "$phase" \
-			>>"$output/CAPTURE-WARNINGS"
-	else
-		printf 'Skipped during the frozen transition to avoid userspace side effects.\n' \
-			>"$output/graphics-status.skipped"
-	fi
 
 	{
 		printf '=== Side-effect-free PCI presence ===\n'
