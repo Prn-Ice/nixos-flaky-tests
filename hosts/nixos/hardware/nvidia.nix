@@ -9,11 +9,20 @@
 let
   # Detect whether we are in the no-nvidia specialisation
   isNoNvidia = builtins.elem "no-nvidia" config.system.nixos.tags;
+  usePrimeOffload = config.hardware.nvidia.prime.offload.enable;
+  driver = config.boot.kernelPackages.nvidiaPackages.latest;
+  # NVIDIA PR 1512 restores the runtime power check on Linux 7.3.
+  runtimePowerPatch = pkgs.fetchurl {
+    url = "https://github.com/NVIDIA/open-gpu-kernel-modules/commit/c66b7b8abd779011b34ea6285487f0d1f5aa1f5a.patch";
+    hash = "sha256-e0I3bz1KkixxKSMdFz71wP+Kkkq+OxIbuQjddGTwzos=";
+  };
 
   # Common NVIDIA configuration
   nvidiaConfig = {
-    # Load kernel modules early
-    boot.initrd.kernelModules = [ "nvidia" ];
+    # Do not load nvidia in initrd: with PreserveVideoMemoryAllocations=1,
+    # NVIDIA 615.x rejects nv_pmops_freeze (-5) during systemd-hibernate-resume,
+    # aborting hibernation restore and falling back to a cold boot.
+    # Stage 2 loads nvidia/nvidia_modeset/nvidia_drm automatically.
 
     # May help, remove if something is off
     boot.extraModulePackages = [ config.boot.kernelPackages.nvidia_x11 ];
@@ -37,15 +46,22 @@ let
       };
 
       nvidia = {
-        # Driver package (change if you need a specific version)
-        # package = config.boot.kernelPackages.nvidiaPackages.beta;
-        package = config.boot.kernelPackages.nvidiaPackages.stable;
+        package =
+          if usePrimeOffload then
+            driver.overrideAttrs (previous: {
+              passthru = previous.passthru // {
+                open = driver.open.overrideAttrs (module: { patches = module.patches ++ [ runtimePowerPatch ]; });
+              };
+            })
+          else
+            driver;
 
         # Enable KMS
         modesetting.enable = true;
 
         # Power-management (recommended on laptops)
         powerManagement.enable = true;
+        powerManagement.finegrained = usePrimeOffload;
 
         # Use the NVidia open source kernel module (not to be confused with the
         # independent third-party "nouveau" open source driver).
@@ -57,11 +73,6 @@ let
 
         # Expose nvidia-settings GUI
         nvidiaSettings = true;
-
-        # This makes things worse.
-        # The GPU is always in the D0 state, power draw reported by batmon is ~20w.
-        # Without this, the GPU can go into lower states(eg D3cold) and the power draw is ~13w.
-        # powerManagement.finegrained = lib.mkForce true;
 
         # Default to PRIME offload
         prime = {
