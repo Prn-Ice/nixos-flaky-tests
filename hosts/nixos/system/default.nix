@@ -29,6 +29,7 @@
     git
     wget
     curl
+    lsof # list open files; also needed system-wide by legion_cli
     # linuxKernel.packages.linux_latest_libre.cpupower
     adwaita-icon-theme
     gnome-themes-extra

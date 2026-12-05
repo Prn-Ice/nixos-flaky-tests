@@ -14,16 +14,15 @@
     # Official NixOS package source, using nixos-unstable branch here
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    legion-frontend = {
-      url = "github:Prn-Ice/LenovoLegionLinuxFrontend";
+    # Build the driver and CLI from the same live-graphics revision.
+    legion-driver = {
+      url = "github:Prn-Ice/LenovoLegionLinux?ref=design/live-graphics";
       flake = false;
     };
 
-    # Fork snapshot: latest upstream plus local M1CN power and graphics fixes.
-    # The kernel module and CLI/GUI use the same revision.
-    legion-driver = {
-      url = "github:Prn-Ice/LenovoLegionLinux/baafe12ccb4bea628aecccfb0e53309fa9c6be00";
-      flake = false;
+    # Lenovo Legion Linux frontend app and iGPU-only boot unit.
+    legion-frontend = {
+      url = "github:Prn-Ice/LenovoLegionLinuxFrontend";
     };
 
     # home-manager, used for managing user configuration
@@ -147,6 +146,7 @@
             # old configuration file can still take effect.
             # Note: configuration.nix itself is also a Nix Module,
             ./hosts/nixos
+            inputs.legion-frontend.nixosModules.default
 
             # inputs.zen-browser.homeModules.default
 

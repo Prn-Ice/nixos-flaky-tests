@@ -6,11 +6,7 @@
   ...
 }:
 {
-  # Build LenovoLegionLinux (kernel module and CLI/GUI) from the fork
-  # snapshot pinned through the legion-driver flake
-  # input. boot.extraModulePackages uses the kernelPackages-scoped
-  # lenovo-legion-module, which inherits src from the lenovo-legion package,
-  # so overriding the package source and version here covers both.
+  # Both the CLI and the kernel module inherit the locked legion-driver source.
   nixpkgs.overlays = [
     (
       final: prev:
@@ -26,7 +22,7 @@
       rec {
         lenovo-legion = prev.lenovo-legion.overrideAttrs (old: {
           src = lenovo-legion-src;
-          version = "0.1.8-unstable-2026-11-17";
+          version = "0.1.8-${inputs.legion-driver.shortRev}";
 
           propagatedBuildInputs = with pkgs; [
             python3Packages.qt6.qtbase
@@ -81,8 +77,7 @@
     }
   ];
 
-  # zenpower experiment
-  boot.kernelModules = [ "zenpower" ];
+  boot.kernelModules = [ "legion_laptop" "zenpower" ];
 
   boot.blacklistedKernelModules = [
     "k10temp"
