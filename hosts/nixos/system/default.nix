@@ -4,8 +4,6 @@
   imports = [
     ./core.nix
     ./boot/efi.nix
-    ./desktop/kde.nix
-    # ./desktop/gnome.nix
     ./services
 
     ./i18n.nix

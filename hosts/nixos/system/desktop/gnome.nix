@@ -1,52 +1,34 @@
 # GNOME desktop environment
 # https://nixos.wiki/wiki/GNOME
 { pkgs, ... }:
-
 {
   xdg.portal = {
     enable = true;
+    extraPortals = with pkgs; [
+      xdg-desktop-portal-gnome
+      xdg-desktop-portal-gtk
+    ];
     # there is some weirdness happening here
     # https://github.com/NixOS/nixpkgs/issues/160923
     xdgOpenUsePortal = true;
   };
 
-  services.xserver = {
-    enable = true;
+  services.xserver.enable = true;
 
-    displayManager.gdm.enable = true;
-    desktopManager.gnome.enable = true;
-  };
+  services.displayManager.gdm.enable = true;
+  services.desktopManager.gnome.enable = true;
 
-  # environment.gnome.excludePackages = [
-  #   pkgs.gnome.cheese
-  #   pkgs.gnome-photos
-  #   pkgs.gnome.gnome-music
-  #   pkgs.gnome.gnome-terminal
-  #   pkgs.gnome.gedit
-  #   pkgs.epiphany
-  #   pkgs.evince
-  #   pkgs.gnome.gnome-characters
-  #   pkgs.gnome.totem
-  #   pkgs.gnome.tali
-  #   pkgs.gnome.iagno
-  #   pkgs.gnome.hitori
-  #   pkgs.gnome.atomix
-  #   pkgs.gnome-tour
-  #   pkgs.gnome.geary
-  # ];
+  security.pam.services.gdm-fingerprint.fprintAuth = false;
 
-  # List packages installed in system profile. To search, run:
-  # $ nix search wget
+  services.udev.packages = [ pkgs.gnome-settings-daemon ];
+
   environment.systemPackages = with pkgs; [
+    gnome-tweaks
     gnomeExtensions.appindicator
+    gnomeExtensions.user-themes
+    wayland-utils
+    wl-clipboard
   ];
-
-  services.udev.packages = with pkgs; [
-    gnome.gnome-settings-daemon
-    xdg-desktop-portal
-    xdg-desktop-portal-gtk
-  ];
-  services.dbus.packages = with pkgs; [ gnome2.GConf ];
 
   # Enable touchpad support (enabled default in most desktopManager).
   services.libinput.enable = true;

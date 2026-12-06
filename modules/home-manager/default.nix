@@ -26,4 +26,16 @@
 
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
+
+  # Let Stylix theme browsers, VS Code, and Fish alongside the active theme.
+  stylix = {
+    enableReleaseChecks = false;
+    targets = {
+      firefox = {
+        profileNames = [ "default" ];
+        colorTheme.enable = true;
+      };
+      zen-browser.profileNames = [ "default" ];
+    };
+  };
 }

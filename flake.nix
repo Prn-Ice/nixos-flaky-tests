@@ -57,6 +57,19 @@
     view-beads = {
       url = "github:Prn-Ice/beads-viewer";
     };
+
+    # System-wide Base16 theming across DEs, GTK, Qt, and CLI apps
+    stylix = {
+      url = "github:nix-community/stylix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Declarative KDE Plasma 6 configuration
+    plasma-manager = {
+      url = "github:nix-community/plasma-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
   };
 
   # `outputs` are all the build result of the flake.
@@ -75,93 +88,83 @@
       home-manager,
       ...
     }@inputs:
-    {
-      # Used by `nix develop` and VS Code's Nix Env Selector.
-      devShells.x86_64-linux.default = let
-        pkgs = nixpkgs.legacyPackages.x86_64-linux;
-      in pkgs.mkShell {
-        packages = with pkgs; [
-          git
-          nixfmt
-        ];
-      };
+    let
+      # Default theme applied by .#nixos, .#nixos-kde, and .#nixos-gnome
+      activeTheme = "layan";
 
-      nixosConfigurations = {
-        # By default, NixOS will try to refer the nixosConfiguration with
-        # its hostname, so the system named `nixos` will use this one.
-        # However, the configuration name can also be specified using:
-        #   sudo nixos-rebuild switch --flake /path/to/flakes/directory#<name>
-        #
-        # The `nixpkgs.lib.nixosSystem` function is used to build this
-        # configuration, the following attribute set is its parameter.
-        #
-        # Run the following command in the flake's directory to
-        # deploy this configuration on any NixOS system:
-        #   sudo nixos-rebuild switch --flake .#nixos
-        "nixos" = nixpkgs.lib.nixosSystem {
+      mkHost =
+        {
+          desktop,
+          theme ? activeTheme,
+        }:
+        nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
-
-          # The Nix module system can modularize configuration,
-          # improving the maintainability of configuration.
-          #
-          # Each parameter in the `modules` is a Nix Module, and
-          # there is a partial introduction to it in the nixpkgs manual:
-          #    <https://nixos.org/manual/nixpkgs/unstable/#module-system-introduction>
-          # It is said to be partial because the documentation is not
-          # complete, only some simple introductions.
-          # such is the current state of Nix documentation...
-          #
-          # A Nix Module can be an attribute set, or a function that
-          # returns an attribute set. By default, if a Nix Module is a
-          # function, this function can only have the following parameters:
-          #
-          #  lib:     the nixpkgs function library, which provides many
-          #             useful functions for operating Nix expressions:
-          #             https://nixos.org/manual/nixpkgs/stable/#id-1.4
-          #  config:  all config options of the current flake, every useful
-          #  options: all options defined in all NixOS Modules
-          #             in the current flake
-          #  pkgs:   a collection of all packages defined in nixpkgs,
-          #            plus a set of functions related to packaging.
-          #            you can assume its default value is
-          #            `nixpkgs.legacyPackages."${system}"` for now.
-          #            can be customed by `nixpkgs.pkgs` option
-          #  modulesPath: the default path of nixpkgs's modules folder,
-          #               used to import some extra modules from nixpkgs.
-          #               this parameter is rarely used,
-          #               you can ignore it for now.
-          #
-          # Only these parameters can be passed by default.
-          # If you need to pass other parameters,
-          # you must use `specialArgs` by uncomment the following line:
-          #
-          # specialArgs = {...}  # pass custom arguments into all sub module.
-
-          # Set all input parameters as specialArgs of all sub-modules
-          # so that we can use the `nix-vscode-extensions` input in sub-modules
           specialArgs = { inherit inputs; };
 
           modules = [
-            # Import the configuration.nix here, so that the
-            # old configuration file can still take effect.
-            # Note: configuration.nix itself is also a Nix Module,
             ./hosts/nixos
-            inputs.legion-frontend.nixosModules.default
+            ./hosts/nixos/system/desktop/${desktop}.nix
 
-            # inputs.zen-browser.homeModules.default
+            inputs.stylix.nixosModules.stylix
+            ./modules/theme
+            {
+              my = {
+                inherit desktop theme;
+              };
+            }
 
             home-manager.nixosModules.home-manager
             {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.sharedModules = [ inputs.zen-browser.homeModules.beta ];
-              home-manager.extraSpecialArgs = { inherit inputs; };
-              home-manager.users.prnice = import ./modules/home-manager;
-
-              # Optionally, use home-manager.extraSpecialArgs to pass
-              # arguments to home.nix
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                backupFileExtension = "hm-backup";
+                sharedModules = [ inputs.zen-browser.homeModules.beta ];
+                extraSpecialArgs = { inherit inputs; };
+                users.prnice = {
+                  imports = [
+                    ./modules/home-manager
+                    ./modules/home-manager/desktop/${desktop}.nix
+                  ];
+                };
+              };
             }
           ];
+        };
+    in
+    {
+      # Used by `nix develop` and VS Code's Nix Env Selector.
+      devShells.x86_64-linux.default =
+        let
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        in
+        pkgs.mkShell {
+          packages = with pkgs; [
+            git
+            nixfmt
+          ];
+        };
+
+      nixosConfigurations = {
+        # Default alias so `sudo nixos-rebuild switch --flake .#nixos` keeps working
+        nixos = mkHost { desktop = "kde"; };
+        nixos-kde = mkHost { desktop = "kde"; };
+        nixos-gnome = mkHost { desktop = "gnome"; };
+        nixos-kde-layan = mkHost {
+          desktop = "kde";
+          theme = "layan";
+        };
+        nixos-kde-catppuccin = mkHost {
+          desktop = "kde";
+          theme = "catppuccin-mocha";
+        };
+        nixos-gnome-layan = mkHost {
+          desktop = "gnome";
+          theme = "layan";
+        };
+        nixos-gnome-catppuccin = mkHost {
+          desktop = "gnome";
+          theme = "catppuccin-mocha";
         };
       };
     };

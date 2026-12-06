@@ -12,10 +12,26 @@
       # then change this to "${config.xdg.configHome}/mozilla/firefox".
       # Note: native messaging hosts are not moved automatically.
       configPath = ".mozilla/firefox";
+      profiles.default = {
+        id = 0;
+        name = "default";
+        path = "i81chj1u.default";
+        isDefault = true;
+        # Required by Home Manager so Stylix can write Firefox Color's storage.js
+        # without clobbering settings of other extensions.
+        extensions.settings."FirefoxColor@mozilla.com".force = true;
+      };
     };
 
     zen-browser = {
       enable = true;
+      configPath = ".zen";
+      profiles.default = {
+        id = 0;
+        name = "Default Profile";
+        path = "evr2857y.Default Profile";
+        isDefault = true;
+      };
     };
   };
 }

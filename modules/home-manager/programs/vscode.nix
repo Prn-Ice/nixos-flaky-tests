@@ -1,9 +1,9 @@
-{pkgs, ...}: {
+{ pkgs, ... }:
+{
   programs.vscode = {
     enable = true;
     package = pkgs.vscode-fhs;
-    # profiles.default.extensions = with pkgs.vscode-extensions; [
-    #   anthropic.claude-code
-    # ];
+    mutableExtensionsDir = true;
+    profiles.default.userSettings = builtins.fromJSON (builtins.readFile ./vscode-settings.json);
   };
 }

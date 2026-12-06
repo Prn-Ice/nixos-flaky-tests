@@ -28,7 +28,6 @@
     sudo.fprintAuth = true;
     # But not for login
     login.fprintAuth = false;
-    sddm.fprintAuth = false;
   };
 
   # Enable touchpad support (enabled default in most desktopManager).
