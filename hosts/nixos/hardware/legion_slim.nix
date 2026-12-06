@@ -6,6 +6,9 @@
   ...
 }:
 {
+  # Install the Legion Linux frontend app, lsof, and iGPU-only boot unit.
+  imports = [ inputs.legion-frontend.nixosModules.default ];
+
   # Both the CLI and the kernel module inherit the locked legion-driver source.
   nixpkgs.overlays = [
     (
