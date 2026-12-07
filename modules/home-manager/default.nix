@@ -1,5 +1,17 @@
-{ ... }:
-
+{
+  lib,
+  osConfig,
+  pkgs,
+  ...
+}:
+let
+  theme = osConfig.my.themeConfig;
+  apps = theme.apps or { };
+  hasNativeGtk = (theme.gtk or null) != null;
+  hasFirefoxAddon = (apps.firefox.addon or null) != null;
+  hasBatTheme = (apps.bat.theme or null) != null;
+  hasFishTheme = (apps.fish or null) != null;
+in
 {
 
   imports = [
@@ -22,20 +34,40 @@
     # the Home Manager release notes for a list of state version
     # changes in each release.
     stateVersion = "23.05";
+
+    pointerCursor.gtk.enable = lib.mkIf hasNativeGtk true;
   };
 
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
 
-  # Let Stylix theme browsers, VS Code, and Fish alongside the active theme.
+  # Prefer official packaged app/GTK themes when provided by the active theme; fall back to Stylix otherwise.
   stylix = {
     enableReleaseChecks = false;
     targets = {
+      gtk.enable = !hasNativeGtk;
+      bat.enable = !hasBatTheme;
+      fish.enable = !hasFishTheme;
       firefox = {
         profileNames = [ "default" ];
-        colorTheme.enable = true;
+        colorTheme.enable = !hasFirefoxAddon;
+        # Keep web page body text at Firefox's standard 16px (12pt * 4/3)
+        # while GTK/app chrome uses 10pt to match KDE Plasma.
+        fonts.override.sizes.applications = 12;
       };
-      zen-browser.profileNames = [ "default" ];
+      zen-browser.enable = false;
+      vscode.enable = false;
+    };
+  };
+
+  gtk = lib.mkIf hasNativeGtk {
+    enable = true;
+    theme = theme.gtk;
+    gtk4.theme = theme.gtk;
+    font = {
+      package = pkgs.noto-fonts;
+      name = "Noto Sans";
+      size = 10;
     };
   };
 }

@@ -1,5 +1,17 @@
-{ pkgs, ... }:
 {
+  lib,
+  osConfig,
+  pkgs,
+  ...
+}:
+let
+  fishTheme = osConfig.my.themeConfig.apps.fish or null;
+in
+{
+  xdg.configFile = lib.mkIf (fishTheme != null) {
+    "fish/themes/${fishTheme.name}.theme".source = fishTheme.themeFile;
+  };
+
   programs.fish = {
     enable = true;
     plugins = [
@@ -25,7 +37,8 @@
     ];
     interactiveShellInit = ''
       set -U fish_greeting
-    '';
+    ''
+    + lib.optionalString (fishTheme != null) fishTheme.init;
   };
 
 }

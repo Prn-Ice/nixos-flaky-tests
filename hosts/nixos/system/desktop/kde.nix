@@ -1,13 +1,19 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
 }:
 let
-  kdeTheme = config.my.themeConfig.kde;
+  themeConfig = config.my.themeConfig;
+  kdeTheme = themeConfig.kde;
+  useSilentSddm = (kdeTheme.sddm.type or "silent") == "silent";
+  sddmWallpaperName = builtins.baseNameOf themeConfig.wallpaper;
 in
 {
+  imports = [ inputs.silentSDDM.nixosModules.default ];
+
   xdg.portal = {
     enable = true;
     extraPortals = with pkgs; [
@@ -23,19 +29,52 @@ in
   services.xserver.enable = true;
 
   services.displayManager = {
-    sddm = {
-      enable = true;
-      wayland.enable = true;
-      settings.General.DisplayServer = "wayland";
-      enableHidpi = true;
-      theme = kdeTheme.sddm.theme;
-      extraPackages = with pkgs.kdePackages; [
-        qtsvg
-        qt5compat
-      ];
-    };
+    sddm = lib.mkMerge [
+      {
+        enable = true;
+        settings.General.DisplayServer = "wayland";
+        enableHidpi = true;
+      }
+      (lib.mkIf (!useSilentSddm) {
+        theme = kdeTheme.sddm.theme;
+        wayland = {
+          enable = true;
+          compositor = "kwin";
+        };
+        extraPackages = (kdeTheme.sddm.extraPackages or [ ]) ++ [ kdeTheme.sddm.package ];
+      })
+    ];
     defaultSession = "plasma";
   };
+
+  programs.silentSDDM = lib.mkIf useSilentSddm {
+    enable = true;
+    theme = kdeTheme.sddm.preset;
+    backgrounds = {
+      theme = themeConfig.wallpaper;
+    };
+    settings = lib.recursiveUpdate {
+      LockScreen = {
+        background = sddmWallpaperName;
+        use-background-color = false;
+      };
+      LoginScreen = {
+        background = sddmWallpaperName;
+        use-background-color = false;
+      };
+    } (kdeTheme.sddm.settings or { });
+    # Override module default (!config.services.xserver.enable) since xserver is enabled.
+    wayland = {
+      enable = true;
+      compositor = "kwin";
+    };
+  };
+
+  # Override any imperative /etc/sddm.conf.d/kde_settings.conf written by sddm-kcm
+  environment.etc."sddm.conf.d/zz-theme.conf".text = ''
+    [Theme]
+    Current=${config.services.displayManager.sddm.theme}
+  '';
 
   security.pam.services.sddm.fprintAuth = false;
 
@@ -74,8 +113,7 @@ in
       wayland-utils # Wayland utilities
       wl-clipboard # Command-line copy/paste utilities for Wayland
       kdePackages.qtstyleplugin-kvantum
-
-      kdeTheme.sddm.package
     ]
+    ++ lib.optional (!useSilentSddm) kdeTheme.sddm.package
     ++ kdeTheme.packages;
 }

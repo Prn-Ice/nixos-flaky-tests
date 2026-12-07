@@ -49,8 +49,7 @@ in
       theme = "__aurorae__svg__CatppuccinMocha-Modern";
     };
     sddm = {
-      theme = "catppuccin-mocha-mauve";
-      package = catppuccinSddm;
+      preset = "catppuccin-mocha";
     };
   };
 }

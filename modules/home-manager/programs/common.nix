@@ -1,7 +1,12 @@
 {
+  lib,
+  osConfig,
   pkgs,
   ...
 }:
+let
+  batTheme = osConfig.my.themeConfig.apps.bat.theme or null;
+in
 {
   home.packages = with pkgs; [
     # command line tools
@@ -97,6 +102,7 @@
       enable = true;
       config = {
         pager = "less -FR";
+        theme = lib.mkIf (batTheme != null) batTheme;
       };
     };
   };

@@ -70,6 +70,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
+
+    # Modern Qt6 SDDM login theme
+    silentSDDM = {
+      url = "github:uiriansan/SilentSDDM";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   # `outputs` are all the build result of the flake.
@@ -90,7 +96,7 @@
     }@inputs:
     let
       # Default theme applied by .#nixos, .#nixos-kde, and .#nixos-gnome
-      activeTheme = "layan";
+      activeTheme = "psion";
 
       mkHost =
         {
@@ -119,6 +125,7 @@
                 useGlobalPkgs = true;
                 useUserPackages = true;
                 backupFileExtension = "hm-backup";
+                overwriteBackup = true;
                 sharedModules = [ inputs.zen-browser.homeModules.beta ];
                 extraSpecialArgs = { inherit inputs; };
                 users.prnice = {
@@ -150,21 +157,37 @@
         nixos = mkHost { desktop = "kde"; };
         nixos-kde = mkHost { desktop = "kde"; };
         nixos-gnome = mkHost { desktop = "gnome"; };
-        nixos-kde-layan = mkHost {
+        nixos-kde-qogir = mkHost {
           desktop = "kde";
-          theme = "layan";
+          theme = "qogir";
         };
         nixos-kde-catppuccin = mkHost {
           desktop = "kde";
           theme = "catppuccin-mocha";
         };
-        nixos-gnome-layan = mkHost {
+        nixos-gnome-qogir = mkHost {
           desktop = "gnome";
-          theme = "layan";
+          theme = "qogir";
         };
         nixos-gnome-catppuccin = mkHost {
           desktop = "gnome";
           theme = "catppuccin-mocha";
+        };
+        nixos-kde-dracula = mkHost {
+          desktop = "kde";
+          theme = "dracula";
+        };
+        nixos-gnome-dracula = mkHost {
+          desktop = "gnome";
+          theme = "dracula";
+        };
+        nixos-kde-psion = mkHost {
+          desktop = "kde";
+          theme = "psion";
+        };
+        nixos-gnome-psion = mkHost {
+          desktop = "gnome";
+          theme = "psion";
         };
       };
     };

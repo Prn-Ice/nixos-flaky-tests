@@ -1,13 +1,16 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
 }:
 let
   themes = {
-    layan = import ./themes/layan.nix { inherit pkgs; };
+    qogir = import ./themes/qogir.nix { inherit pkgs; };
     catppuccin-mocha = import ./themes/catppuccin-mocha.nix { inherit pkgs; };
+    dracula = import ./themes/dracula.nix { inherit inputs pkgs; };
+    psion = import ./themes/psion.nix { inherit pkgs; };
   };
   theme = themes.${config.my.theme};
 in
@@ -24,7 +27,7 @@ in
 
     theme = lib.mkOption {
       type = lib.types.enum (builtins.attrNames themes);
-      default = "layan";
+      default = "qogir";
       description = "Active system and desktop theme.";
     };
 
@@ -71,6 +74,13 @@ in
         emoji = {
           package = pkgs.noto-fonts-color-emoji;
           name = "Noto Color Emoji";
+        };
+        # Match KDE Plasma's default 10pt UI font instead of Stylix's 12pt default.
+        sizes = {
+          applications = 10;
+          desktop = 10;
+          popups = 10;
+          terminal = 10;
         };
       };
 

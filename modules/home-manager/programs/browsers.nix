@@ -1,4 +1,7 @@
-{ ... }:
+{ lib, osConfig, ... }:
+let
+  firefoxAddon = osConfig.my.themeConfig.apps.firefox.addon or null;
+in
 {
   programs = {
     google-chrome = {
@@ -17,21 +20,26 @@
         name = "default";
         path = "i81chj1u.default";
         isDefault = true;
-        # Required by Home Manager so Stylix can write Firefox Color's storage.js
-        # without clobbering settings of other extensions.
-        extensions.settings."FirefoxColor@mozilla.com".force = true;
+        extensions =
+          if firefoxAddon != null then
+            {
+              packages = [ firefoxAddon ];
+            }
+          else
+            {
+              # Required by Home Manager so Stylix can write Firefox Color's storage.js
+              # without clobbering settings of other extensions.
+              settings."FirefoxColor@mozilla.com".force = true;
+            };
+        settings = lib.mkIf (firefoxAddon != null) {
+          "extensions.activeThemeID" = firefoxAddon.addonId;
+          "extensions.autoDisableScopes" = 0;
+        };
       };
     };
 
     zen-browser = {
       enable = true;
-      configPath = ".zen";
-      profiles.default = {
-        id = 0;
-        name = "Default Profile";
-        path = "evr2857y.Default Profile";
-        isDefault = true;
-      };
     };
   };
 }

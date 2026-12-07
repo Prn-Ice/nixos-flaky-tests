@@ -1,9 +1,16 @@
-{ pkgs, ... }:
+{
+  lib,
+  osConfig,
+  pkgs,
+  ...
+}:
+let
+  vscodeExtensions = osConfig.my.themeConfig.apps.vscode.extensions or [ ];
+in
 {
   programs.vscode = {
     enable = true;
     package = pkgs.vscode-fhs;
-    mutableExtensionsDir = true;
-    profiles.default.userSettings = builtins.fromJSON (builtins.readFile ./vscode-settings.json);
+    profiles.default.extensions = lib.mkIf (vscodeExtensions != [ ]) vscodeExtensions;
   };
 }

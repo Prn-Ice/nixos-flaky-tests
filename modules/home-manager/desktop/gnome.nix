@@ -1,9 +1,9 @@
-{ ... }:
+{ lib, ... }:
 {
   stylix.targets = {
     kde.enable = false;
     gnome.enable = true;
-    gtk.enable = true;
+    gtk.enable = lib.mkDefault true;
     # NixOS-level stylix.targets.qt already configures Qt with gnome / adwaita-dark;
     # HM's Qt target only supports qtct and emits a warning when platform is gnome.
     qt.enable = false;
