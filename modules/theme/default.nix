@@ -6,12 +6,14 @@
   ...
 }:
 let
-  themes = {
-    qogir = import ./themes/qogir.nix { inherit pkgs; };
-    catppuccin-mocha = import ./themes/catppuccin-mocha.nix { inherit pkgs; };
-    dracula = import ./themes/dracula.nix { inherit inputs pkgs; };
-    psion = import ./themes/psion.nix { inherit pkgs; };
-  };
+  themeMeta = import ./lib.nix;
+  themeLib = themeMeta.mkHelpers { inherit lib pkgs; };
+  themes = builtins.listToAttrs (
+    map (name: {
+      inherit name;
+      value = import (./themes + "/${name}.nix") { inherit inputs pkgs themeLib; };
+    }) themeMeta.themeNames
+  );
   theme = themes.${config.my.theme};
 in
 {

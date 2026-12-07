@@ -9,122 +9,31 @@ let
   theme = osConfig.my.themeConfig;
   konsoleTheme = theme.apps.konsole or null;
   panelLayout = theme.kde.panelLayout or "classic";
-  defaultLaunchers = [
-    "applications:firefox.desktop"
-    "applications:systemsettings.desktop"
-    "preferred://filemanager"
-  ];
-  defaultSystemTray = {
-    systemTray.items = {
-      extra = [
-        "org.kde.plasma.brightness"
-        "org.kde.plasma.cameraindicator"
-        "org.kde.plasma.notifications"
-        "org.kde.plasma.battery"
-        "org.kde.plasma.devicenotifier"
-        "org.kde.plasma.mediacontroller"
-        "org.kde.plasma.clipboard"
-        "org.kde.plasma.manage-inputmethod"
-        "org.kde.plasma.keyboardindicator"
-        "org.kde.plasma.bluetooth"
-        "org.kde.plasma.volume"
-        "org.kde.kscreen"
-        "org.kde.plasma.printmanager"
-        "org.kde.plasma.networkmanagement"
-        "org.kde.plasma.keyboardlayout"
-        "org.kde.plasma.weather"
-        "com.gitlab.scias.plasmavantage"
-        "org.kde.kdeconnect"
-        "org.kde.plasma.dwellclicker"
-      ];
-      hidden = [
-        "chrome_status_icon_1"
-        "openrgb"
-        "com.gitlab.scias.plasmavantage"
-        "tray-id"
-      ];
+  inherit (import ./kde-panels.nix) panelLayouts;
+  karousel = pkgs.kdePackages.karousel.overrideAttrs {
+    version = "0.18";
+    src = pkgs.fetchFromGitHub {
+      owner = "peterfajdiga";
+      repo = "karousel";
+      rev = "v0.18";
+      hash = "sha256-+aaQXQFN/F6UEjfnuF85xcRZifTRJa35HHl3OkRgpjs=";
     };
-  };
-  topBar = {
-    location = "top";
-    height = 28;
-    lengthMode = "fill";
-    floating = false;
-    hiding = "normalpanel";
-    widgets = [
-      "org.kde.plasma.kickoff"
-      {
-        appMenu.compactView = false;
-      }
-      "org.kde.plasma.panelspacer"
-      "org.kde.plasma.fuzzyclock"
-      "org.kde.plasma.panelspacer"
-      defaultSystemTray
-    ];
-  };
-  dockWidgets = [
-    {
-      iconTasks.launchers = defaultLaunchers;
-    }
-    "org.kde.plasma.trash"
-  ];
-  panelLayouts = {
-    classic = [
-      {
-        location = "bottom";
-        height = 36;
-        floating = false;
-        widgets = [
-          "org.kde.plasma.kickoff"
-          "org.kde.plasma.pager"
-          {
-            iconTasks.launchers = defaultLaunchers;
-          }
-          "org.kde.plasma.marginsseparator"
-          defaultSystemTray
-          "org.kde.plasma.fuzzyclock"
-          "org.kde.plasma.showdesktop"
-        ];
-      }
-    ];
-
-    dock = [
-      topBar
-      {
-        location = "bottom";
-        height = 48;
-        lengthMode = "fit";
-        alignment = "center";
-        floating = true;
-        hiding = "dodgewindows";
-        widgets = dockWidgets;
-      }
-    ];
-
-    left-dock = [
-      topBar
-      {
-        location = "left";
-        height = 48;
-        lengthMode = "custom";
-        alignment = "right";
-        floating = false;
-        hiding = "dodgewindows";
-        # Stop right below the 28px top bar so the left dock never overlaps the top-left corner.
-        extraSettings = ''
-          const leftDockLength = screenGeometry(panel.screen >= 0 ? panel.screen : 0).height - 28;
-          panel.minimumLength = leftDockLength;
-          panel.maximumLength = leftDockLength;
-        '';
-        widgets = dockWidgets;
-      }
-    ];
+    postPatch = ''
+      patchShebangs run-ts.sh
+      substituteInPlace Makefile \
+        --replace-fail "build: lint test" "build: test" \
+        --replace-fail "pnpm exec tsc" "tsc"
+      substituteInPlace run-ts.sh \
+        --replace-fail "pnpm exec tsc" "tsc"
+    '';
   };
 in
 {
   imports = [ inputs.plasma-manager.homeModules.plasma-manager ];
 
   home.packages = [
+    karousel
+    pkgs.kwin-script-geometry-change
     (pkgs.callPackage ../programs/pkgs/plasmavantage { })
   ];
 
@@ -160,7 +69,93 @@ in
     };
 
     kscreenlocker.appearance.wallpaper = theme.wallpaper;
+    desktop.widgets = theme.kde.desktopWidgets or [ ];
     panels = panelLayouts.${panelLayout};
+
+    kwin.effects = {
+      wobblyWindows.enable = true;
+      dimInactive.enable = true;
+      dimAdminMode.enable = true;
+    };
+
+    configFile.kwinrc = {
+      Plugins = {
+        karouselEnabled = true;
+        kwin4_effect_geometry_changeEnabled = true;
+      };
+      Script-karousel = {
+        gapsInnerHorizontal = 8;
+        gapsInnerVertical = 8;
+        gapsOuterTop = 8;
+        gapsOuterLeft = 8;
+        gapsOuterRight = 8;
+        gapsOuterBottom = if (panelLayout == "dock" || panelLayout == "nothing") then 22 else 8;
+        windowRules = builtins.toJSON [
+          {
+            class = "(org\\.kde\\.)?plasmashell";
+            tile = false;
+          }
+          {
+            class = "(org\\.kde\\.)?polkit-kde-authentication-agent-1";
+            tile = false;
+          }
+          {
+            class = "(org\\.kde\\.)?kded6";
+            tile = false;
+          }
+          {
+            class = "(org\\.kde\\.)?kcalc";
+            tile = false;
+          }
+          {
+            class = "(org\\.kde\\.)?kfind";
+            tile = true;
+          }
+          {
+            class = "(org\\.kde\\.)?kruler";
+            tile = false;
+          }
+          {
+            class = "(org\\.kde\\.)?krunner";
+            tile = false;
+          }
+          {
+            class = "(org\\.kde\\.)?yakuake";
+            tile = false;
+          }
+          {
+            class = "wl-copy|wl-paste";
+            caption = "wl-clipboard";
+            tile = false;
+          }
+          {
+            class = "steam";
+            caption = "Steam Big Picture Mode";
+            tile = false;
+          }
+          {
+            class = "zoom";
+            caption = "Zoom Cloud Meetings|zoom|zoom <2>";
+            tile = false;
+          }
+          {
+            class = "jetbrains-.*";
+            caption = "splash";
+            tile = false;
+          }
+          {
+            class = "jetbrains-.*";
+            caption = "Unstash Changes|Paths Affected by stash@.*";
+            tile = true;
+          }
+          {
+            class = "Emulator";
+            tile = false;
+          }
+        ];
+      }
+      // (theme.kde.karousel or { });
+    };
   };
 
   programs.konsole = lib.mkIf (konsoleTheme != null) {

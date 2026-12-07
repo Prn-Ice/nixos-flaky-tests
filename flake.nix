@@ -157,38 +157,7 @@
         nixos = mkHost { desktop = "kde"; };
         nixos-kde = mkHost { desktop = "kde"; };
         nixos-gnome = mkHost { desktop = "gnome"; };
-        nixos-kde-qogir = mkHost {
-          desktop = "kde";
-          theme = "qogir";
-        };
-        nixos-kde-catppuccin = mkHost {
-          desktop = "kde";
-          theme = "catppuccin-mocha";
-        };
-        nixos-gnome-qogir = mkHost {
-          desktop = "gnome";
-          theme = "qogir";
-        };
-        nixos-gnome-catppuccin = mkHost {
-          desktop = "gnome";
-          theme = "catppuccin-mocha";
-        };
-        nixos-kde-dracula = mkHost {
-          desktop = "kde";
-          theme = "dracula";
-        };
-        nixos-gnome-dracula = mkHost {
-          desktop = "gnome";
-          theme = "dracula";
-        };
-        nixos-kde-psion = mkHost {
-          desktop = "kde";
-          theme = "psion";
-        };
-        nixos-gnome-psion = mkHost {
-          desktop = "gnome";
-          theme = "psion";
-        };
-      };
+      }
+      // (import ./modules/theme/lib.nix).mkThemeHosts mkHost;
     };
 }

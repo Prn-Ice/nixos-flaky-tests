@@ -1,23 +1,7 @@
-{ pkgs, ... }:
+{ pkgs, themeLib, ... }:
 let
-  auroraeDarkMetadata = builtins.toJSON {
-    KPackageStructure = "aurorae";
-    KPlugin = {
-      Authors = [
-        {
-          Email = "vinceliuice@hotmail.com";
-          Name = "Vince Liuice";
-        }
-      ];
-      Category = "Plasma 6 Window Decorations";
-      Description = "Qogir dark window decorations";
-      EnabledByDefault = true;
-      Id = "Qogir-dark";
-      License = "GPL-3.0-only";
-      Name = "Qogir-dark";
-      ServiceTypes = [ "aurorae" ];
-      Version = "1.0";
-    };
+  auroraeDarkMetadata = themeLib.mkAuroraeMetadata {
+    id = "Qogir-dark";
   };
 
   qogirKde = pkgs.qogir-kde.overrideAttrs (old: {
@@ -30,8 +14,7 @@ let
       cp "$auroraeDarkMetadataPath" $out/share/aurorae/themes/Qogir-dark/metadata.json
       find $out/share/aurorae $out/share/plasma $out/share/wallpapers -name metadata.desktop -delete
       # Strip duplicate <style> blocks with hardcoded light colors that override current-color-scheme in KSvg
-      find $out/share/plasma/desktoptheme -name '*.svg' -exec \
-        perl -0777 -i -pe 's#<style\b(?![^>]*id="current-color-scheme")[^>]*(?:/>|>.*?</style>)##gs' {} +
+      ${themeLib.stripNonColorSchemeStyles "$out/share/plasma/desktoptheme"}
       # Use Plasma 6's inset accent-line tabbar.svgz with south/north (and east/west) swapped
       # so the blue bar sits on the screen edge (bottom of a bottom panel) like Qogir's task bar
       gzip -dc ${pkgs.kdePackages.libplasma}/share/plasma/desktoptheme/default/widgets/tabbar.svgz \
@@ -115,91 +98,12 @@ in
       library = "org.kde.kwin.aurorae";
       theme = "__aurorae__svg__Qogir-dark";
     };
-    sddm = {
-      preset = "default";
-      settings = {
-        "LockScreen.Clock".color = "#e0e5eb";
-        "LockScreen.Date".color = "#e0e5eb";
-        "LockScreen.Message".color = "#e0e5eb";
-        "LoginScreen.LoginArea.Avatar" = {
-          active-border-size = 2;
-          active-border-color = "#5294e2";
-          inactive-border-color = "#42444f";
-        };
-        "LoginScreen.LoginArea.Username".color = "#e0e5eb";
-        "LoginScreen.LoginArea.PasswordInput" = {
-          content-color = "#e0e5eb";
-          background-color = "#32343d";
-          background-opacity = 0.85;
-          border-size = 1;
-          border-color = "#5294e2";
-        };
-        "LoginScreen.LoginArea.LoginButton" = {
-          background-color = "#32343d";
-          background-opacity = 0.85;
-          active-background-color = "#5294e2";
-          active-background-opacity = 1.0;
-          content-color = "#e0e5eb";
-          active-content-color = "#ffffff";
-        };
-        "LoginScreen.LoginArea.Spinner".color = "#5294e2";
-        "LoginScreen.LoginArea.WarningMessage" = {
-          normal-color = "#e0e5eb";
-          warning-color = "#fdbc4b";
-          error-color = "#da4453";
-        };
-        "LoginScreen.MenuArea.Popups" = {
-          background-color = "#282a33";
-          background-opacity = 0.92;
-          active-option-background-color = "#42444f";
-          active-option-background-opacity = 1.0;
-          content-color = "#e0e5eb";
-          active-content-color = "#5294e2";
-          border-size = 1;
-          border-color = "#42444f";
-        };
-        "LoginScreen.MenuArea.Session" = {
-          background-color = "#5294e2";
-          active-background-opacity = 0.9;
-          content-color = "#e0e5eb";
-          active-content-color = "#ffffff";
-        };
-        "LoginScreen.MenuArea.Layout" = {
-          background-color = "#5294e2";
-          active-background-opacity = 0.9;
-          content-color = "#e0e5eb";
-          active-content-color = "#ffffff";
-        };
-        "LoginScreen.MenuArea.Keyboard" = {
-          background-color = "#5294e2";
-          active-background-opacity = 0.9;
-          content-color = "#e0e5eb";
-          active-content-color = "#ffffff";
-        };
-        "LoginScreen.MenuArea.Power" = {
-          background-color = "#5294e2";
-          active-background-opacity = 0.9;
-          content-color = "#e0e5eb";
-          active-content-color = "#ffffff";
-        };
-        "LoginScreen.VirtualKeyboard" = {
-          background-color = "#282a33";
-          background-opacity = 0.9;
-          key-color = "#32343d";
-          key-opacity = 0.95;
-          key-content-color = "#e0e5eb";
-          key-active-background-color = "#42444f";
-          key-active-opacity = 1.0;
-          selection-background-color = "#5294e2";
-          selection-content-color = "#ffffff";
-          primary-color = "#5294e2";
-        };
-        "Tooltips" = {
-          content-color = "#e0e5eb";
-          background-color = "#282a33";
-          background-opacity = 0.92;
-        };
-      };
+    sddm = themeLib.mkSilentSddm {
+      bg = "#282a33";
+      surface = "#32343d";
+      border = "#42444f";
+      fg = "#e0e5eb";
+      accent = "#5294e2";
     };
   };
 }

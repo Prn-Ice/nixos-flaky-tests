@@ -1,4 +1,9 @@
-{ inputs, pkgs, ... }:
+{
+  inputs,
+  pkgs,
+  themeLib,
+  ...
+}:
 let
   firefoxAddons =
     (import inputs.stylix.inputs.nur {
@@ -142,45 +147,19 @@ let
   '';
 
   auroraeMetadata = pkgs.writeText "dracula-aurorae-metadata.json" (
-    builtins.toJSON {
-      KPackageStructure = "aurorae";
-      KPlugin = {
-        Authors = [
-          {
-            Email = "eliverlara@gmail.com";
-            Name = "EliverLara";
-          }
-        ];
-        Category = "Plasma 6 Window Decorations";
-        Description = "Dracula window decorations";
-        EnabledByDefault = true;
-        Id = "Dracula";
-        License = "GPL-3.0-only";
-        Name = "Dracula";
-        ServiceTypes = [ "aurorae" ];
-        Version = "1.0";
-      };
+    themeLib.mkAuroraeMetadata {
+      id = "Dracula";
+      author = "EliverLara";
+      email = "eliverlara@gmail.com";
     }
   );
 
   plasmaMetadata = pkgs.writeText "dracula-plasma-metadata.json" (
-    builtins.toJSON {
-      KPlugin = {
-        Authors = [
-          {
-            Email = "eliverlara@gmail.com";
-            Name = "EliverLara";
-          }
-        ];
-        Category = "";
-        Dependencies = [ ];
-        Description = "Dracula theme for Plasma";
-        EnabledByDefault = true;
-        Id = "Dracula";
-        License = "GPL-3.0-only";
-        Name = "Dracula";
-        Version = "1.0";
-      };
+    themeLib.mkPlasmaMetadata {
+      id = "Dracula";
+      author = "EliverLara";
+      email = "eliverlara@gmail.com";
+      description = "Dracula theme for Plasma";
     }
   );
 
@@ -198,14 +177,8 @@ let
       find $out/share/aurorae $out/share/plasma -name metadata.desktop -delete
 
       # Strip duplicate <style> blocks (e.g. style22 in tooltip.svgz) that override current-color-scheme in KSvg
-      for f in $(find $out/share/plasma/desktoptheme/Dracula -name '*.svgz'); do
-        gzip -dc "$f" \
-          | perl -0777 -pe 's#<style\b(?![^>]*id="current-color-scheme")[^>]*(?:/>|>.*?</style>)##gs' \
-          | gzip -cn > "$f.tmp"
-        mv "$f.tmp" "$f"
-      done
-      find $out/share/plasma/desktoptheme/Dracula -name '*.svg' -exec \
-        perl -0777 -i -pe 's#<style\b(?![^>]*id="current-color-scheme")[^>]*(?:/>|>.*?</style>)##gs' {} +
+      ${themeLib.stripNonColorSchemeStylesSvgz "$out/share/plasma/desktoptheme/Dracula"}
+      ${themeLib.stripNonColorSchemeStyles "$out/share/plasma/desktoptheme/Dracula"}
 
       # Use Plasma 6's inset accent-line tabbar.svgz with south/north (and east/west) swapped
       # so the active indicator sits cleanly on the panel edge with zero bleed
@@ -279,91 +252,15 @@ in
       library = "org.kde.kwin.aurorae";
       theme = "__aurorae__svg__Dracula";
     };
-    sddm = {
-      preset = "default";
-      settings = {
-        "LockScreen.Clock".color = "#f8f8f2";
-        "LockScreen.Date".color = "#f8f8f2";
-        "LockScreen.Message".color = "#f8f8f2";
-        "LoginScreen.LoginArea.Avatar" = {
-          active-border-size = 2;
-          active-border-color = "#bd93f9";
-          inactive-border-color = "#44475a";
-        };
-        "LoginScreen.LoginArea.Username".color = "#f8f8f2";
-        "LoginScreen.LoginArea.PasswordInput" = {
-          content-color = "#f8f8f2";
-          background-color = "#44475a";
-          background-opacity = 0.85;
-          border-size = 1;
-          border-color = "#6272a4";
-        };
-        "LoginScreen.LoginArea.LoginButton" = {
-          background-color = "#44475a";
-          background-opacity = 0.85;
-          active-background-color = "#bd93f9";
-          active-background-opacity = 1.0;
-          content-color = "#f8f8f2";
-          active-content-color = "#282a36";
-        };
-        "LoginScreen.LoginArea.Spinner".color = "#bd93f9";
-        "LoginScreen.LoginArea.WarningMessage" = {
-          normal-color = "#f8f8f2";
-          warning-color = "#f1fa8c";
-          error-color = "#ff5555";
-        };
-        "LoginScreen.MenuArea.Popups" = {
-          background-color = "#282a36";
-          background-opacity = 0.92;
-          active-option-background-color = "#44475a";
-          active-option-background-opacity = 1.0;
-          content-color = "#f8f8f2";
-          active-content-color = "#bd93f9";
-          border-size = 1;
-          border-color = "#6272a4";
-        };
-        "LoginScreen.MenuArea.Session" = {
-          background-color = "#bd93f9";
-          active-background-opacity = 0.9;
-          content-color = "#f8f8f2";
-          active-content-color = "#282a36";
-        };
-        "LoginScreen.MenuArea.Layout" = {
-          background-color = "#bd93f9";
-          active-background-opacity = 0.9;
-          content-color = "#f8f8f2";
-          active-content-color = "#282a36";
-        };
-        "LoginScreen.MenuArea.Keyboard" = {
-          background-color = "#bd93f9";
-          active-background-opacity = 0.9;
-          content-color = "#f8f8f2";
-          active-content-color = "#282a36";
-        };
-        "LoginScreen.MenuArea.Power" = {
-          background-color = "#bd93f9";
-          active-background-opacity = 0.9;
-          content-color = "#f8f8f2";
-          active-content-color = "#282a36";
-        };
-        "LoginScreen.VirtualKeyboard" = {
-          background-color = "#282a36";
-          background-opacity = 0.9;
-          key-color = "#44475a";
-          key-opacity = 0.95;
-          key-content-color = "#f8f8f2";
-          key-active-background-color = "#6272a4";
-          key-active-opacity = 1.0;
-          selection-background-color = "#bd93f9";
-          selection-content-color = "#282a36";
-          primary-color = "#bd93f9";
-        };
-        "Tooltips" = {
-          content-color = "#f8f8f2";
-          background-color = "#282a36";
-          background-opacity = 0.92;
-        };
-      };
+    sddm = themeLib.mkSilentSddm {
+      bg = "#282a36";
+      surface = "#44475a";
+      border = "#6272a4";
+      fg = "#f8f8f2";
+      accent = "#bd93f9";
+      accentFg = "#282a36";
+      warningColor = "#f1fa8c";
+      errorColor = "#ff5555";
     };
   };
 }

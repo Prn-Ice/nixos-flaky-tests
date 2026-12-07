@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, themeLib, ... }:
 let
   psionSrc = pkgs.fetchFromGitLab {
     domain = "www.opencode.net";
@@ -25,8 +25,7 @@ let
       # Keep native Plasma 6 metadata.json only (drop legacy metadata.desktop duplicates)
       find $out/share/aurorae $out/share/plasma -name metadata.desktop -delete
       # Guard against any non-current-color-scheme <style> overrides in Plasma SVGs
-      find $out/share/plasma/desktoptheme/psion -name '*.svg' -exec \
-        perl -0777 -i -pe 's#<style\b(?![^>]*id="current-color-scheme")[^>]*(?:/>|>.*?</style>)##gs' {} +
+      ${themeLib.stripNonColorSchemeStyles "$out/share/plasma/desktoptheme/psion"}
       # Match Qogir/Dracula 4px vertical panel margins so Fuzzy Clock scales properly
       perl -0777 -i -pe '
         s{(<rect\b[^>]*\bid="hint-(?:top|bottom)-margin"[^>]*\bheight=")[^"]+(")}{''${1}4''${2}}gs;
@@ -105,30 +104,13 @@ let
     '';
   };
 
-  sddmExtraPackages = with pkgs.kdePackages; [
-    qt5compat
-    qtdeclarative
-    qtimageformats
-    qtmultimedia
-    qtsvg
-  ];
-
-  sddmWrapped = pkgs.kdePackages.sddm.override {
-    extraPackages = sddmExtraPackages ++ [
-      pkgs.kdePackages.layer-shell-qt
-      pkgs.kdePackages.qtwayland
-    ];
+  # qylock's themes/clockwork/tape mechanical clock greeter
+  customSddm = themeLib.mkCustomSddm {
+    theme = "clockwork-tape";
+    package = clockworkTapeSddm;
+    testName = "test-sddm-clockwork";
+    extraPackages = [ pkgs.kdePackages.qtmultimedia ];
   };
-
-  testSddmClockwork =
-    pkgs.runCommand "test-sddm-clockwork"
-      {
-        nativeBuildInputs = [ pkgs.makeWrapper ];
-      }
-      ''
-        makeWrapper ${sddmWrapped}/bin/sddm-greeter-qt6 $out/bin/test-sddm-clockwork \
-          --add-flags "--test-mode --theme ${clockworkTapeSddm}/share/sddm/themes/clockwork-tape"
-      '';
 in
 {
   polarity = "dark";
@@ -152,7 +134,7 @@ in
     panelLayout = "left-dock";
     packages = [
       psionKde
-      testSddmClockwork
+      customSddm.testPackage
     ];
     plasmaTheme = "psion";
     colorScheme = "Psion";
@@ -162,12 +144,6 @@ in
       library = "org.kde.kwin.aurorae";
       theme = "__aurorae__svg__psion";
     };
-    sddm = {
-      type = "custom";
-      # qylock's themes/clockwork/tape mechanical clock greeter
-      theme = "clockwork-tape";
-      package = clockworkTapeSddm;
-      extraPackages = sddmExtraPackages;
-    };
+    inherit (customSddm) sddm;
   };
 }
