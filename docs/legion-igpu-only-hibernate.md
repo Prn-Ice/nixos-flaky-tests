@@ -170,3 +170,107 @@ An uncommitted edit in `hosts/nixos/hardware/hibernate.nix` changed
 (2026-12-05 07:53) to fail identically: ACPI S4 `_PTS(4)` re-powered the dGPU,
 rolled back hibernation, and attached `nvidia-drm` to the AMD-only session.
 Restored `HibernateMode = "shutdown"`.
+
+## End-to-end graphical resume resolution (2026-12-05 to 2026-12-07)
+
+Restoring a live KDE Plasma Wayland desktop session after shutdown-mode
+hibernation in `hybrid-igpu-only` mode required resolving five sequential bugs
+between firmware/ACPI, kernel PM console handling, and `legion_cli`:
+
+1. **Post-hibernate sleep hook & dual-function wait**
+   (`Prn-Ice/LenovoLegionLinux#13` `31a26e3`,
+   `Prn-Ice/LenovoLegionLinuxFrontend#124` `4d80dce`):
+   - **Problem:** NVIDIA (`0000:01:00.0` GPU and `0000:01:00.1` audio)
+     re-enumerated during hibernate restore while `user.slice` was still
+     frozen, with no `system-sleep` hook calling `legion_cli graphics-mode apply`,
+     and `GraphicsMode._wait_for_idle()` only waited for the GPU function rather
+     than both NVIDIA PCI functions.
+   - **Fix:** Added `/etc/systemd/system-sleep/legion-graphics` (alongside the
+     upstream/Debian `legion-graphics-sleep` hook) so
+     `legion_cli graphics-mode apply` disconnects NVIDIA before `user.slice`
+     thaws, and updated `_wait_for_idle()` to wait for both functions.
+
+2. **Driver-global `/dev/nvidiactl` false positive**
+   (`Prn-Ice/LenovoLegionLinux#14` `8c1d095`):
+   - **Problem:** `GraphicsMode._client_nodes()` included the driver-global
+     `/dev/nvidiactl` node, causing processes holding only the control device to
+     falsely block post-hibernate GPU disconnect.
+   - **Fix:** Ignored `/dev/nvidiactl` in `GraphicsMode._client_nodes()`.
+
+3. **`lsof` FUSE mount warning (`fuse.portal`)**
+   (`Prn-Ice/LenovoLegionLinux#15` `2682c37`):
+   - **Problem:** While `user.slice` is frozen during `system-sleep`, `lsof`
+     could not `stat()` FUSE portal mounts such as `/run/user/1000/doc`
+     (`fuse.portal`), failing inspection with warnings.
+   - **Fix:** Added `GraphicsMode._fuse_mounts()` and passed `-w` plus `-e <mount>`
+     for mounted FUSE filesystems to `lsof`.
+
+4. **ACPI `PG00.M239` / `PWOK` power-state desync**
+   (`Prn-Ice/LenovoLegionLinux#16` `8d5fac9`):
+   - **Problem:** In the BIOS `M1CN48WW` ACPI tables (`DSDT` + `SSDT10`),
+     `PEGP._EJ0()` sets `DGST = 0` and `PG00._OFF()` sets `M239 = 0`. Across
+     shutdown-mode hibernation, `PG00.M239` remained `0` in restored RAM while
+     firmware cold-booted `PWOK = 1` / `DGST = 1`. Because `M239` already read
+     `0`, `PG00._OFF()` skipped `SGPC(Zero)` and left `PWOK == 1` even when
+     sysfs reported `D3cold`. `DGHP(0)` then only set `DGBS = 1` without emitting
+     `Notify(\_SB.PCI0.GPP0.PEGP, 0x03)`, stalling with
+     `The firmware request did not disconnect NVIDIA.`.
+   - **Fix:** Added `GraphicsMode._resync_power(gpu)` (toggling `power/control`
+     from `"on"` to `"auto"` to drive `PG00._ON()` -> `PG00._OFF()` and
+     re-synchronize `M239`/`PWOK`) as a one-shot post-failure resync in
+     `GraphicsMode._detach()` for non-live (`not live_nodes`) disconnects.
+
+5. **Linux `kernel/power/console.c` VT-switch bug (`tty2` -> `tty1`)**
+   (`Prn-Ice/LenovoLegionLinux#17` `f93679a`,
+   `Prn-Ice/LenovoLegionLinuxFrontend#131` `61f886d`):
+   - **Problem:** Even after NVIDIA cleanly disconnected before thaw, `kwin_wayland`
+     woke up with `drmModeListLessees() failed: Permission denied`,
+     `Applying output configuration failed: EACCESS`, and
+     `There are no outputs - creating placeholder screen`. Before hibernate in
+     `hybrid-igpu-only` mode, only `amdgpu` is present (`drm_fbdev_helper` sets
+     `skip_vt_switch = true`, registering `pm_vt_switch_required(dev, false)`
+     via `fbmem.c`), so `pm_prepare_console()` returned early leaving
+     `vt_switch_done = false` and `static int orig_fgconsole = 0` (`tty1`).
+     During resume, `pciehp` hot-added `0000:01:00.0` and `nvidia` (`nv-pci.c`)
+     called `pm_vt_switch_required(nvl->dev, NV_TRUE)`, flipping `pm_vt_switch()`
+     to `true` mid-hibernate. At `pm_restore_console()`,
+     `if (!pm_vt_switch() && !vt_switch_done)` (introduced in Linux commit
+     `4266e8fa56`) fell through and executed `vt_move_to_console(0, 0)`,
+     switching the foreground VT from `tty2` (Plasma Wayland) to empty `tty1`.
+     `systemd-logind` then paused session `2` (`drmDropMaster`, `PauseDevice`,
+     and cleared `ACTIVE=2` on `seat0`).
+   - **Fix:** Updated the `legion-graphics` sleep hook to save
+     `/sys/class/tty/tty0/active` to `/run/legion-graphics-pre-sleep-vt` during
+     `pre` (for hibernate/hybrid-sleep/suspend-then-hibernate) and
+     unconditionally clean up and restore the saved VT during `post` via `chvt`
+     (falling back to `busctl ... org.freedesktop.login1.Seat.SwitchTo`) after
+     `legion_cli graphics-mode apply`, before `user.slice` thaws.
+
+### Hardware validation (2026-12-07)
+
+Verified on the Lenovo Legion Slim 7 16APH8 (`82Y4`, BIOS `M1CN48WW`, Linux
+`7.3.7`, `systemd 262.2`, KDE Plasma / KWin `6.8.3` Wayland) that direct
+hibernate in `hybrid-igpu-only` mode cleanly disconnected NVIDIA (`12:10:50.967`
+to `12:10:52.245`), restored `tty2` before `user.slice` thawed (`12:10:52.307`),
+and resumed the active Plasma Wayland desktop session cleanly (`12:10:53.062`)
+with no manual service recovery required.
+
+## Hybrid hibernate shutdown deadlock & dynamic mode selection (2026-12-07)
+
+- **Problem:** When the graphics policy was switched back to `hybrid` (NVIDIA
+  dGPU attached) and `hosts/nixos/hardware/hibernate.nix` forced
+  `HibernateMode = "shutdown"` globally, direct hibernation wrote the swap
+  image (`12259512 kbytes`) and then hung before cutting power. With `shutdown`
+  mode, `kernel_power_off()` invokes `device_shutdown()` -> `nv_pci_shutdown()`
+  -> `nv_pci_remove_helper()`, hitting `NVIDIA/open-gpu-kernel-modules#1486`
+  (deadlock/spin tearing down a GPU already frozen by `nv_pmops_freeze()`).
+- **Fix (`Prn-Ice/LenovoLegionLinux#18`, `Prn-Ice/LenovoLegionLinuxFrontend#132`):**
+  Moved `shutdown` mode selection out of the global systemd sleep config and into
+  the `legion-graphics` `pre` sleep hook, which writes `shutdown` to
+  `/sys/power/disk` only when `igpumode == 1`, no NVIDIA PCI GPU
+  (`0x10de:0x03*`) is attached, and the action is not `hybrid-sleep`.
+  `hosts/nixos/hardware/hibernate.nix` now leaves systemd's default `platform`
+  hibernation mode intact when NVIDIA is present (avoiding `#1486`). Both Hybrid
+  (`platform` S4) and iGPU-only (`shutdown` S5) hibernate were validated
+  end-to-end on 2026-12-07, and the temporary `legion-hibernate-diagnostics`
+  sleep hook was removed.
