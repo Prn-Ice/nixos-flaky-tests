@@ -9,9 +9,6 @@
     spice-protocol
   ];
 
-  # Make android-studio happy about license
-  nixpkgs.config.android_sdk.accept_license = true;
-
   virtualisation = {
     libvirtd = {
       enable = true;
@@ -24,6 +21,13 @@
       autoPrune.enable = true;
     };
 
-    waydroid.enable = true;
+    waydroid = {
+      enable = true;
+      # Linux 7.3+ lacks legacy ip_tables modules; use nftables backend in waydroid-net.sh.
+      package = pkgs.waydroid.override { withNftables = true; };
+    };
   };
+
+  # Allow DHCP/DNS and container traffic on the waydroid0 bridge.
+  networking.firewall.trustedInterfaces = [ "waydroid0" ];
 }
