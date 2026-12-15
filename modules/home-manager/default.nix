@@ -5,12 +5,18 @@
   ...
 }:
 let
+  hasTheme = osConfig.my.theme != null;
   theme = osConfig.my.themeConfig;
   apps = theme.apps or { };
   hasNativeGtk = (theme.gtk or null) != null;
   hasFirefoxAddon = (apps.firefox.addon or null) != null;
   hasBatTheme = (apps.bat.theme or null) != null;
   hasFishTheme = (apps.fish or null) != null;
+  sansFont =
+    theme.fonts.sansSerif or {
+      package = pkgs.noto-fonts;
+      name = "Noto Sans";
+    };
 in
 {
 
@@ -34,13 +40,25 @@ in
     # the Home Manager release notes for a list of state version
     # changes in each release.
     stateVersion = "23.05";
-
-    pointerCursor.gtk.enable = lib.mkIf hasNativeGtk true;
+  }
+  // lib.optionalAttrs hasNativeGtk {
+    pointerCursor.gtk.enable = true;
   };
 
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
 
+  gtk = lib.mkIf hasNativeGtk {
+    enable = true;
+    theme = theme.gtk;
+    gtk4.theme = theme.gtk;
+    font = {
+      inherit (sansFont) package name;
+      size = 10;
+    };
+  };
+}
+// lib.optionalAttrs hasTheme {
   # Prefer official packaged app/GTK themes when provided by the active theme; fall back to Stylix otherwise.
   stylix = {
     enableReleaseChecks = false;
@@ -57,17 +75,6 @@ in
       };
       zen-browser.enable = false;
       vscode.enable = false;
-    };
-  };
-
-  gtk = lib.mkIf hasNativeGtk {
-    enable = true;
-    theme = theme.gtk;
-    gtk4.theme = theme.gtk;
-    font = {
-      package = pkgs.noto-fonts;
-      name = "Noto Sans";
-      size = 10;
     };
   };
 }

@@ -26,10 +26,19 @@ let
       find $out/share/aurorae $out/share/plasma -name metadata.desktop -delete
       # Guard against any non-current-color-scheme <style> overrides in Plasma SVGs
       ${themeLib.stripNonColorSchemeStyles "$out/share/plasma/desktoptheme/psion"}
-      # Match Qogir/Dracula 4px vertical panel margins so Fuzzy Clock scales properly
+      # Match Qogir/Dracula 4px vertical panel margins so Fuzzy Clock scales properly, and
+      # suppress top/top-corner shadows so the flush left dock doesn't shadow the top bar.
       perl -0777 -i -pe '
         s{(<rect\b[^>]*\bid="hint-(?:top|bottom)-margin"[^>]*\bheight=")[^"]+(")}{''${1}4''${2}}gs;
         s{(<rect\b[^>]*\bheight=")[^"]+("[^>]*\bid="hint-(?:top|bottom)-margin")}{''${1}4''${2}}gs;
+        s{xlink:href="#shadow-top"}{xlink:href="#shadow-edge-src"}g;
+        s{id="shadow-top"}{id="shadow-edge-src"}g;
+        s{<use\b[^>]*\bid="shadow-topleft"[^>]*/\s*>\s*}{}gs;
+        s{xlink:href="#shadow-topright"}{xlink:href="#shadow-corner-src"}g;
+        s{id="shadow-topright"}{id="shadow-corner-src"}g;
+        s{(<rect\b[^>]*\bheight=")[^"]+("[^>]*\bid="shadow-hint-top-margin")}{''${1}1''${2}}gs;
+        s{(<rect\b[^>]*\bid="shadow-hint-top-margin"[^>]*\bheight=")[^"]+(")}{''${1}1''${2}}gs;
+        s{</svg>}{  <rect id="shadow-top" x="84" y="11" width="32" height="1" style="fill:none;opacity:0" />\n  <rect id="shadow-topleft" x="72" y="11" width="12" height="1" style="fill:none;opacity:0" />\n  <rect id="shadow-topright" x="116" y="11" width="12" height="1" style="fill:none;opacity:0" />\n</svg>}s;
       ' $out/share/plasma/desktoptheme/psion/widgets/panel-background.svg
       runHook postInstall
     '';

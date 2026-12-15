@@ -1,5 +1,6 @@
 { lib, osConfig, ... }:
 let
+  hasTheme = osConfig.my.theme != null;
   firefoxAddon = osConfig.my.themeConfig.apps.firefox.addon or null;
 in
 {
@@ -25,12 +26,14 @@ in
             {
               packages = [ firefoxAddon ];
             }
-          else
+          else if hasTheme then
             {
               # Required by Home Manager so Stylix can write Firefox Color's storage.js
               # without clobbering settings of other extensions.
               settings."FirefoxColor@mozilla.com".force = true;
-            };
+            }
+          else
+            { };
         settings = lib.mkIf (firefoxAddon != null) {
           "extensions.activeThemeID" = firefoxAddon.addonId;
           "extensions.autoDisableScopes" = 0;

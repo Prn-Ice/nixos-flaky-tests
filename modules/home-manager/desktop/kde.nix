@@ -6,6 +6,7 @@
   ...
 }:
 let
+  hasTheme = osConfig.my.theme != null;
   theme = osConfig.my.themeConfig;
   konsoleTheme = theme.apps.konsole or null;
   panelLayout = theme.kde.panelLayout or "classic";
@@ -38,12 +39,6 @@ in
   ];
 
   # Let plasma-manager and Kvantum own KDE styling while Stylix themes GTK/CLI apps.
-  stylix.targets = {
-    kde.enable = false;
-    gnome.enable = false;
-    qt.enable = false;
-  };
-
   xdg.configFile."Kvantum/kvantum.kvconfig" = lib.mkIf ((theme.kde.kvantumTheme or null) != null) {
     text = ''
       [General]
@@ -55,20 +50,38 @@ in
     enable = true;
     overrideConfig = false;
 
-    workspace = {
-      theme = theme.kde.plasmaTheme;
-      colorScheme = theme.kde.colorScheme;
-      widgetStyle = theme.kde.widgetStyle;
-      windowDecorations = theme.kde.windowDecorations;
-      iconTheme = theme.icons.${theme.polarity};
-      cursor = {
-        inherit (theme.cursor) size;
-        theme = theme.cursor.name;
-      };
-      wallpaper = theme.wallpaper;
-    };
+    workspace =
+      if hasTheme then
+        {
+          theme = theme.kde.plasmaTheme;
+          colorScheme = theme.kde.colorScheme;
+          widgetStyle = theme.kde.widgetStyle;
+          windowDecorations = theme.kde.windowDecorations;
+          iconTheme = theme.icons.${theme.polarity};
+          cursor = {
+            inherit (theme.cursor) size;
+            theme = theme.cursor.name;
+          };
+          wallpaper = theme.wallpaper;
+        }
+      else
+        {
+          lookAndFeel = "org.kde.breezedark.desktop";
+          theme = "default";
+          colorScheme = "BreezeDark";
+          widgetStyle = "breeze";
+          windowDecorations = {
+            library = "org.kde.breeze";
+            theme = "Breeze";
+          };
+          iconTheme = "breeze-dark";
+          cursor = {
+            size = 24;
+            theme = "breeze_cursors";
+          };
+        };
 
-    kscreenlocker.appearance.wallpaper = theme.wallpaper;
+    kscreenlocker.appearance.wallpaper = lib.mkIf hasTheme theme.wallpaper;
     desktop.widgets = theme.kde.desktopWidgets or [ ];
     panels = panelLayouts.${panelLayout};
 
@@ -124,6 +137,10 @@ in
             tile = false;
           }
           {
+            class = "kando";
+            tile = false;
+          }
+          {
             class = "wl-copy|wl-paste";
             caption = "wl-clipboard";
             tile = false;
@@ -169,5 +186,12 @@ in
         size = 10;
       };
     };
+  };
+}
+// lib.optionalAttrs hasTheme {
+  stylix.targets = {
+    kde.enable = false;
+    gnome.enable = false;
+    qt.enable = false;
   };
 }

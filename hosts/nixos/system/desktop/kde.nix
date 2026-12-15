@@ -6,10 +6,14 @@
   ...
 }:
 let
+  hasTheme = config.my.theme != null;
   themeConfig = config.my.themeConfig;
-  kdeTheme = themeConfig.kde;
-  useSilentSddm = (kdeTheme.sddm.type or "silent") == "silent";
-  sddmWallpaperName = builtins.baseNameOf themeConfig.wallpaper;
+  kdeTheme = themeConfig.kde or null;
+  useSilentSddm = hasTheme && ((kdeTheme.sddm.type or "silent") == "silent");
+  useCustomSddm = hasTheme && ((kdeTheme.sddm.type or "silent") == "custom");
+  sddmWallpaperName = lib.optionalString hasTheme (builtins.baseNameOf themeConfig.wallpaper);
+  cursorTheme = if hasTheme then themeConfig.cursor.name else "breeze_cursors";
+  cursorSize = if hasTheme then themeConfig.cursor.size else 24;
 in
 {
   imports = [ inputs.silentSDDM.nixosModules.default ];
@@ -35,7 +39,7 @@ in
         settings.General.DisplayServer = "wayland";
         enableHidpi = true;
       }
-      (lib.mkIf (!useSilentSddm) {
+      (lib.mkIf useCustomSddm {
         theme = kdeTheme.sddm.theme;
         wayland = {
           enable = true;
@@ -73,8 +77,16 @@ in
   # Override any imperative /etc/sddm.conf.d/kde_settings.conf written by sddm-kcm
   environment.etc."sddm.conf.d/zz-theme.conf".text = ''
     [Theme]
-    Current=${config.services.displayManager.sddm.theme}
+    Current=${if hasTheme then config.services.displayManager.sddm.theme else "breeze"}
+    CursorTheme=${cursorTheme}
+    CursorSize=${toString cursorSize}
   '';
+
+  systemd.services.display-manager.environment = {
+    XCURSOR_PATH = "/run/current-system/sw/share/icons";
+    XCURSOR_THEME = cursorTheme;
+    XCURSOR_SIZE = toString cursorSize;
+  };
 
   security.pam.services.sddm.fprintAuth = false;
 
@@ -114,6 +126,9 @@ in
       wl-clipboard # Command-line copy/paste utilities for Wayland
       kdePackages.qtstyleplugin-kvantum
     ]
-    ++ lib.optional (!useSilentSddm) kdeTheme.sddm.package
-    ++ kdeTheme.packages;
+    ++ lib.optional useCustomSddm kdeTheme.sddm.package
+    ++ lib.optional (
+      hasTheme && (themeConfig.cursor.package or null) != null
+    ) themeConfig.cursor.package
+    ++ (if hasTheme then kdeTheme.packages else [ ]);
 }

@@ -14,7 +14,8 @@ let
       value = import (./themes + "/${name}.nix") { inherit inputs pkgs themeLib; };
     }) themeMeta.themeNames
   );
-  theme = themes.${config.my.theme};
+  hasTheme = config.my.theme != null;
+  theme = if hasTheme then themes.${config.my.theme} else { };
 in
 {
   options.my = {
@@ -28,9 +29,9 @@ in
     };
 
     theme = lib.mkOption {
-      type = lib.types.enum (builtins.attrNames themes);
+      type = lib.types.nullOr (lib.types.enum (builtins.attrNames themes));
       default = "qogir";
-      description = "Active system and desktop theme.";
+      description = "Active system and desktop theme (null for stock desktop defaults).";
     };
 
     themeConfig = lib.mkOption {
@@ -42,7 +43,7 @@ in
     };
   };
 
-  config = {
+  config = lib.mkIf hasTheme {
     stylix = {
       enable = true;
       autoEnable = true;
@@ -65,14 +66,16 @@ in
           package = pkgs.noto-fonts;
           name = "Noto Serif";
         };
-        sansSerif = {
-          package = pkgs.noto-fonts;
-          name = "Noto Sans";
-        };
-        monospace = {
-          package = pkgs.nerd-fonts.jetbrains-mono;
-          name = "JetBrainsMono Nerd Font";
-        };
+        sansSerif =
+          theme.fonts.sansSerif or {
+            package = pkgs.noto-fonts;
+            name = "Noto Sans";
+          };
+        monospace =
+          theme.fonts.monospace or {
+            package = pkgs.nerd-fonts.jetbrains-mono;
+            name = "JetBrainsMono Nerd Font";
+          };
         emoji = {
           package = pkgs.noto-fonts-color-emoji;
           name = "Noto Color Emoji";
@@ -91,7 +94,7 @@ in
         fontconfig.enable = false;
         # Keep sleek-grub-theme configured in hosts/nixos/system/boot/efi.nix.
         grub.enable = false;
-        gnome.enable = config.my.desktop == "gnome";
+        gnome.enable = config.my.desktop == "gnome" && ((theme.gnome.shellTheme or null) == null);
         qt.enable = config.my.desktop == "gnome";
       };
     };
