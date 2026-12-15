@@ -23,6 +23,7 @@
     # Lenovo Legion Linux frontend app and iGPU-only boot unit.
     legion-frontend = {
       url = "github:Prn-Ice/LenovoLegionLinuxFrontend";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # home-manager, used for managing user configuration
@@ -36,22 +37,19 @@
     };
 
     # nix-alien, used for running unpatched binaries on Nix/NixOS
-    nix-alien.url = "github:thiagokokada/nix-alien";
+    nix-alien = {
+      url = "github:thiagokokada/nix-alien";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # set hardware config url
     # nixos-hardware.url = "github:NixOS/nixos-hardware/master";
-
-    # Battery monitor
-    batmon.url = "github:6543/batmon";
 
     # Zen Browser, Firefox fork. Currently Unstable.
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    # MCP NixOS server for AI assistants
-    mcp-nixos.url = "github:utensils/mcp-nixos";
 
     # Local web dashboard for beads (bd) issue trackers
     view-beads = {
@@ -157,6 +155,15 @@
         nixos = mkHost { desktop = "kde"; };
         nixos-kde = mkHost { desktop = "kde"; };
         nixos-gnome = mkHost { desktop = "gnome"; };
+        # Stock un-themed desktop targets (Stylix disabled)
+        nixos-kde-default = mkHost {
+          desktop = "kde";
+          theme = null;
+        };
+        nixos-gnome-default = mkHost {
+          desktop = "gnome";
+          theme = null;
+        };
       }
       // (import ./modules/theme/lib.nix).mkThemeHosts mkHost;
     };

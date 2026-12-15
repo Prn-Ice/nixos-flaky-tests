@@ -47,8 +47,6 @@ flake.nix                          # Entry point. Single host "nixos" (x86_64-li
 | `home-manager` | User environment management (follows nixpkgs) |
 | `zen-browser` | Firefox fork (home-manager module) |
 | `nix-alien` | Running unpatched binaries |
-| `batmon` | Battery monitoring |
-| `mcp-nixos` | MCP NixOS server for AI assistants |
 
 ## Building & Deploying
 
@@ -78,7 +76,6 @@ Common prefixes: `feat`, `fix`, `docs`, `chore`, `refactor`. Use a scope in pare
 
 - The system uses **nixos-unstable** — packages may occasionally have broken builds. Comment out broken packages with a `# Broken build` note.
 - NVIDIA GPU is configured in `hosts/nixos/hardware/nvidia.nix`.
-- The `generated/` directory contains auto-generated Nix files (e.g., connector detection) — do not manually edit.
 - Shell scripts in `scripts/` are helper utilities for power management and hardware detection.
 
 ## Learnings & Documentation
