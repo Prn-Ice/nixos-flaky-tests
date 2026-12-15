@@ -92,30 +92,9 @@
   environment.systemPackages = with pkgs; [
     lenovo-legion
   ];
-
-  system.activationScripts.disableHybridMode =
-    lib.mkIf (lib.elem "nvidia-only" config.system.nixos.tags)
-      {
-        text = ''
-          echo "nvidia-only tag detected, disabling hybrid graphics mode..."
-          ${pkgs.lenovo-legion}/bin/legion_cli hybrid-mode-disable
-        '';
-        deps = [ "users" ];
-      };
-
-  system.activationScripts.enableHybridMode =
-    lib.mkIf (lib.elem "no-nvidia" config.system.nixos.tags)
-      {
-        text = ''
-          echo "no-nvidia tag detected, enabling hybrid graphics mode..."
-          ${pkgs.lenovo-legion}/bin/legion_cli hybrid-mode-enable
-        '';
-        deps = [ "users" ];
-      };
 }
 
 # TODO:
-# - Fix hybrid mode activation script
 # - Alternative to disabled amp
 
 # With the kernel module loaded, power-profiles change in response to FN+Q

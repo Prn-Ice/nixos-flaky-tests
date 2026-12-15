@@ -6,7 +6,6 @@
 }:
 let
   isKde = config.my.desktop == "kde";
-  isNoNvidia = builtins.elem "no-nvidia" config.system.nixos.tags;
 
   virtualName = "sunshine";
   virtualOutput = "Virtual-${virtualName}";
@@ -116,14 +115,12 @@ in
     settings = {
       capture = if isKde then "kwin" else "portal";
       output_name = if isKde then virtualOutput else "Meta-0";
+      encoder = "nvenc";
     }
     // lib.optionalAttrs (!isKde) {
       # GNOME has no native tray; Sunshine's Qt6 tray fails to init and its QApplication
       # GLib dispatcher should not run in a headless/portal user service.
       system_tray = "disabled";
-    }
-    // lib.optionalAttrs (!isNoNvidia) {
-      encoder = "nvenc";
     };
 
     applications = {
