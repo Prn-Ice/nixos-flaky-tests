@@ -17,12 +17,11 @@
 
     # music
     spotify
+    tiddl
     # tidal-hifi
-    tidal-dl
 
     # video
-    # Note: Currently broken
-    # stremio
+    stremio-linux-shell
   ];
 
   programs = {
