@@ -77,9 +77,6 @@ in
     # nm-applet.enable = true;
   };
 
-  # Not sure what this does, maybe remove
-  services.getty.autologinUser = "prnice";
-
   # NOTE: Hold off on this for now
   # If nvidia offload is enabled, install our patched .desktop file.
   # This will be found by the desktop environment and override the default one,

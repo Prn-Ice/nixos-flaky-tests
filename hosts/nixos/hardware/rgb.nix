@@ -12,7 +12,7 @@
 
   hardware.i2c.enable = true;
 
-  users.extraUsers.prnice = {
+  users.users.prnice = {
     extraGroups = [ "i2c" ];
   };
 

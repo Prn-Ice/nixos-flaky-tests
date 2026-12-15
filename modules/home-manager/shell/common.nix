@@ -2,10 +2,8 @@
 # nix tooling
 {
   home.packages = with pkgs; [
-    alejandra
     deadnix
     statix
-    nil
     nixd
     nixfmt
     devbox

@@ -90,14 +90,6 @@ in
   ];
 
   programs = {
-    starship = {
-      enable = true;
-      # custom settings
-      settings = {
-        add_newline = true;
-      };
-    };
-
     bat = {
       enable = true;
       config = {
