@@ -5,6 +5,8 @@ let
   hasNativeShellTheme = (gnomeTheme.shellTheme or null) != null;
 in
 {
+  imports = [ ../programs/kando.nix ];
+
   dconf.settings = lib.recursiveUpdate (
     {
       "org/gnome/mutter".experimental-features = [

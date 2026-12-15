@@ -137,10 +137,6 @@ in
             tile = false;
           }
           {
-            class = "kando";
-            tile = false;
-          }
-          {
             class = "wl-copy|wl-paste";
             caption = "wl-clipboard";
             tile = false;
