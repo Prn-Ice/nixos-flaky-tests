@@ -42,7 +42,8 @@
   # Enable nix-ld
   programs.nix-ld.enable = true;
   environment.systemPackages = [
-    inputs.nix-alien.packages.${pkgs.stdenv.hostPlatform.system}.nix-alien
+    # Broken build: python3.14-vaa-0.2.1 uses [tool.flit.metadata] which flit_core 4.2.0 removed
+    # inputs.nix-alien.packages.${pkgs.stdenv.hostPlatform.system}.nix-alien
   ];
   # environment.variables = {
   #   NIX_LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [

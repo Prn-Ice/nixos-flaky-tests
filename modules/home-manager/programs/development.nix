@@ -11,7 +11,8 @@ in
 {
   home.packages = with pkgs; [
     # MCP server for NixOS
-    mcp-nixos
+    # Broken build: python3.14-fastmcp-3.4.7 fails TestOAuthProxyStorage::test_storage_data_structure
+    # mcp-nixos
 
     # AI coding agent memory system
     beads

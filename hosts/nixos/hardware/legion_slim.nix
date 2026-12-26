@@ -26,6 +26,8 @@
         lenovo-legion = prev.lenovo-legion.overrideAttrs (old: {
           src = lenovo-legion-src;
           version = "0.1.8-${inputs.legion-driver.shortRev}";
+          # Workaround for nixpkgs mismatch: pname is "lenovo-legion-app" which doesn't match project metadata
+          dontCheckPythonMetadata = true;
 
           propagatedBuildInputs = with pkgs; [
             python3Packages.qt6.qtbase

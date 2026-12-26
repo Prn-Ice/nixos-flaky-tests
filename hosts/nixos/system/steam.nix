@@ -89,7 +89,8 @@ in
     mangohud
     protonup-qt
     lutris
-    bottles
+    # Broken build: gnustep-base-1.29.0 (via patool -> unar) fails under Clang 23
+    # bottles
     heroic
     wine-staging
     winetricks

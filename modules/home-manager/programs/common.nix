@@ -47,7 +47,8 @@ in
     nix-output-monitor
     graphviz
     zgrviewer
-    nix-du
+    # Broken build: integration tests fail with NotFound
+    # nix-du
 
     # productivity
     hugo # static site generator
@@ -83,7 +84,10 @@ in
     transmission_4-qt
 
     # vpn
-    proton-vpn
+    # Workaround for nixpkgs mismatch: pname is "proton-vpn" but wheel metadata is "proton-vpn-gtk-app"
+    (proton-vpn.overrideAttrs {
+      dontCheckPythonMetadata = true;
+    })
 
     # editor
     typora
