@@ -8,6 +8,7 @@
     ./rgb.nix
     ./sunshine
     ./hibernate.nix
+    ./power.nix
   ];
 
   # Enable bluetooth

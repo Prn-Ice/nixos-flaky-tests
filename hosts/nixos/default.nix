@@ -23,7 +23,8 @@
     enable = true;
     wifi = {
       # backend = "iwd";
-      powersave = false;
+      # Revert to false if MediaTek mt7921e drops connections on specific routers
+      powersave = true;
     };
   };
 }
