@@ -107,7 +107,7 @@
 
           modules = [
             ./hosts/nixos
-            ./hosts/nixos/system/desktop/${desktop}.nix
+            ./hosts/nixos/system/desktop/${desktop}
 
             inputs.stylix.nixosModules.stylix
             ./modules/theme
@@ -129,7 +129,7 @@
                 users.prnice = {
                   imports = [
                     ./modules/home-manager
-                    ./modules/home-manager/desktop/${desktop}.nix
+                    ./modules/home-manager/desktop/${desktop}
                   ];
                 };
               };

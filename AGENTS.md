@@ -13,7 +13,8 @@ flake.nix                          # Entry point. Single host "nixos" (x86_64-li
 ├── hosts/nixos/                   # System-level NixOS configuration
 │   ├── hardware/                  # Hardware-specific: nvidia, rgb, sunshine, hibernate, etc.
 │   └── system/                    # System services and packages
-│       ├── desktop/kde.nix        # KDE Plasma 6 + KDE-specific packages only
+│       ├── desktop/kde/           # KDE Plasma 6 + KDE-specific packages only
+│       ├── desktop/gnome/         # GNOME, extension overrides, local JS extensions
 │       ├── audio.nix              # PipeWire / audio daemon config
 │       ├── fonts.nix
 │       ├── networking.nix
@@ -34,7 +35,7 @@ flake.nix                          # Entry point. Single host "nixos" (x86_64-li
 
 - **Nix formatting**: Use `{pkgs, ...}: {` style (opening brace on same line as args).
 - **Package placement**: System packages (`environment.systemPackages`) go in `hosts/nixos/`. User packages (`home.packages`) go in `modules/home-manager/programs/`.
-- **Desktop-specific packages** (KDE/kdePackages) go in `hosts/nixos/system/desktop/kde.nix`. Non-KDE applications do **not** belong there.
+- **Desktop-specific packages** (KDE/kdePackages) go in `hosts/nixos/system/desktop/kde/`. Non-KDE applications do **not** belong there.
 - **Categorization matters**: Place packages in the correct file by purpose — `media.nix` for audio/video, `development.nix` for dev tools, `common.nix` for general CLI utilities.
 - **Custom packages** are defined under `modules/home-manager/programs/pkgs/` with their own `default.nix`.
 - **Comments**: Use inline `#` comments to describe non-obvious packages.
